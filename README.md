@@ -87,3 +87,14 @@ FixTok
 Donations (USDT): `0xf3582caCE9450d8A9d9291D359Af75c89FC86C75`
 
 Thank you for supporting FixTok! ❤️
+
+## Changelog
+
+### 7.0
+- Restored the missing Kotlin sources; the project compiles again.
+- Google sign-in unblocked (desktop UA, client-hint and `window.chrome`
+  patching, third-party cookies, popup windows) with an email/QR fallback.
+- Native TV menu, focus ring, splash, progress bar, error card, renderer
+  crash recovery and popup sign-in windows.
+- armv7-only CI build (`assembleRelease` + unit tests in one Gradle run).
+- Fixed corrupted PNG icons/banner and stopped committing `app/build/`.

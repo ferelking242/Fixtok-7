@@ -32,7 +32,7 @@ interface FixTokHost {
     fun onLoadError(description: String, code: Int)
     fun onSslError()
     fun onRendererGone(view: WebView)
-    fun onPopupRequest(transport: WebView.WebViewTransport, message: Message): Boolean
+    fun onPopupRequest(transport: WebView.WebViewTransport, message: Message, userGesture: Boolean): Boolean
     fun onPopupClosed(view: WebView)
     fun onFullscreenRequested(view: View?, callback: WebChromeClient.CustomViewCallback?)
 }
@@ -85,6 +85,50 @@ class FixTokWebViewClient(private val host: FixTokHost) : WebViewClient() {
     }
 }
 
+/**
+ * Popup window client: keeps the OAuth handshake inside the popup and sends
+ * everything else back to the main window, so ad popups cannot take over.
+ */
+class FixTokPopupClient(
+    private val host: FixTokHost,
+    private val forwardToMain: (String) -> Unit,
+) : WebViewClient() {
+
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+        handle(request.url)
+
+    @Suppress("DEPRECATION")
+    override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean = handle(Uri.parse(url))
+
+    private fun handle(uri: Uri): Boolean {
+        if (!Policy.isHttpScheme(uri.scheme)) {
+            host.onExternalLink(uri)
+            return true
+        }
+        if (Policy.isAuthHost(uri.host)) return false
+        forwardToMain(uri.toString())
+        return true
+    }
+
+    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+        val uri = url?.let { Uri.parse(it) } ?: return
+        if (Policy.isHttpScheme(uri.scheme) && !Policy.isAuthHost(uri.host)) {
+            view.stopLoading()
+            forwardToMain(uri.toString())
+        }
+    }
+
+    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: android.net.http.SslError) {
+        handler.cancel()
+        host.onSslError()
+    }
+
+    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        host.onRendererGone(view)
+        return true
+    }
+}
+
 class FixTokChromeClient(private val host: FixTokHost) : WebChromeClient() {
 
     override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -106,7 +150,7 @@ class FixTokChromeClient(private val host: FixTokHost) : WebChromeClient() {
         resultMsg: Message,
     ): Boolean {
         val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
-        return host.onPopupRequest(transport, resultMsg)
+        return host.onPopupRequest(transport, resultMsg, isUserGesture)
     }
 
     override fun onCloseWindow(window: WebView) {

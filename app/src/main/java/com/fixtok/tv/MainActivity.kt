@@ -162,9 +162,20 @@ class MainActivity : AppCompatActivity(), FixTokHost {
         recreateAfterCrash(view)
     }
 
-    override fun onPopupRequest(transport: WebView.WebViewTransport, message: Message): Boolean {
+    override fun onPopupRequest(
+        transport: WebView.WebViewTransport,
+        message: Message,
+        userGesture: Boolean,
+    ): Boolean {
+        // Blocker first: a window opened without a click is almost always an ad.
+        if (!userGesture) return false
         val popup = WebViews.create(this)
-        popup.webViewClient = FixTokWebViewClient(this)
+        popup.webViewClient = FixTokPopupClient(this) { url ->
+            popup.post {
+                closePopup(popup, restoreFocus = false)
+                navigate(url)
+            }
+        }
         popup.webChromeClient = FixTokChromeClient(this)
         applyScale(popup)
         binding.popupContainer.addView(popup)

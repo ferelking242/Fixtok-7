@@ -123,7 +123,7 @@ class MainActivity : AppCompatActivity(), FixTokHost {
     }
 
     override fun onPageStarted(url: String?) {
-        url?.let { lastUrl = it }
+        if (url != null && Policy.isHttpScheme(Uri.parse(url).scheme)) lastUrl = url
         binding.loading.visibility = View.VISIBLE
         binding.loading.progress = 0
         binding.errorCard.visibility = View.GONE
@@ -358,6 +358,7 @@ class MainActivity : AppCompatActivity(), FixTokHost {
         binding.menuPointer.setText(
             if (pointer.isEnabled) R.string.menu_pointer_off else R.string.menu_pointer_on,
         )
+        setPageFocusable(false)
         binding.menuScrim.visibility = View.VISIBLE
         binding.menuPanel.visibility = View.VISIBLE
         binding.menuHome.requestFocus()
@@ -367,6 +368,7 @@ class MainActivity : AppCompatActivity(), FixTokHost {
         if (binding.menuScrim.visibility != View.VISIBLE) return
         binding.menuPanel.visibility = View.GONE
         binding.menuScrim.visibility = View.GONE
+        setPageFocusable(true)
         if (::webView.isInitialized) currentWebView().requestFocus()
     }
 
@@ -409,6 +411,19 @@ class MainActivity : AppCompatActivity(), FixTokHost {
         navigate(Policy.START_URL)
         updateSessionStatus()
         showToast(getString(R.string.toast_cleared))
+    }
+
+    /** While the panel is open the page must not steal focus back. */
+    private fun setPageFocusable(focusable: Boolean) {
+        val mode = if (focusable) {
+            ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        } else {
+            ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        }
+        binding.webContainer.descendantFocusability = mode
+        binding.errorCard.descendantFocusability = mode
+        binding.popupContainer.descendantFocusability = mode
+        binding.fullscreenContainer.descendantFocusability = mode
     }
 
     private fun updateSessionStatus() {
@@ -491,7 +506,10 @@ class MainActivity : AppCompatActivity(), FixTokHost {
             .setTitle(R.string.google_block_title)
             .setMessage(R.string.google_block_message)
             .setNegativeButton(R.string.action_cancel, null)
-            .setPositiveButton(R.string.action_email_login) { _, _ -> navigate(Policy.EMAIL_SIGN_IN_URL) }
+            .setPositiveButton(R.string.action_email_login) { _, _ ->
+                popupWebView?.let { closePopup(it, restoreFocus = false) }
+                navigate(Policy.EMAIL_SIGN_IN_URL)
+            }
             .show()
     }
 
@@ -504,6 +522,11 @@ class MainActivity : AppCompatActivity(), FixTokHost {
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+    }
+
+    override fun onStop() {
+        CookieManager.getInstance().flush()
+        super.onStop()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

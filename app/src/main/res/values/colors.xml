@@ -5,5 +5,8 @@
     <color name="fixtok_surface_elevated">#FF20202A</color>
     <color name="fixtok_text">#FFFFFFFF</color>
     <color name="fixtok_text_dim">#99FFFFFF</color>
+    <color name="fixtok_accent">#FFFE2C55</color>
+    <color name="fixtok_scrim">#B3000000</color>
+    <color name="fixtok_focus_fill">#33FFFFFF</color>
     <color name="ic_launcher_background">#FF0B0B10</color>
 </resources>

@@ -1,60 +1,85 @@
-# FixTok Rework
+# FixTok 7
 
-FixTok is an unofficial TikTok client for Android TV / Google TV, built around a
-single full-screen WebView that shows TikTok's desktop website.
+FixTok is an unofficial TikTok client for Android TV / Google TV. TikTok's own
+web app runs in a hardened WebView; everything around it (menu, errors, splash,
+progress, dialogs) is native Android TV UI.
+
+````
+FixTok 7 · Android TV · armeabi-v7a only
+````
 
 ## Features
 
-- 🖥️ Desktop version of TikTok (desktop Chrome user agent), scaled to fill the screen
-- 🎮 D-pad, OK, Back, Menu and Play/Pause handling
-- 🖱️ Optional virtual pointer for pages that need a mouse (toggle in the menu)
-- 🔐 Sign-in happens on TikTok's own pages; FixTok never sees or stores passwords
-- 🍪 Session is kept between launches; "Sign out and clear data" removes it
-- 🎬 HTML5 fullscreen video support
-- 🚀 Splash screen
-- 👤 by Manas
+- 🖥️ Desktop TikTok layout, auto-zoomed to the TV screen width
+- 🎮 D-pad, OK, Back, Menu and Play/Pause handling with a native menu
+- 🖱️ Optional on-screen pointer for pages that need a mouse
+- 🔐 Sign-in on TikTok's own pages; no password ever sees the app
+- 🍪 Session kept between launches; "Sign out and clear data" wipes it
+- 🎬 HTML5 fullscreen video, popup windows (Google/Facebook sign-in), crash recovery
+- 🚀 Native splash and native error card with automatic retry
+
+## Sign-in
+
+TikTok offers Google, Apple, Facebook, email and QR sign-in.
+
+Google blocks its own account pages inside embedded browsers ("This browser or
+app may not be secure"). FixTok 7 removes every signal Google uses for that
+check: it presents a desktop Chrome user agent, overrides
+`navigator.userAgentData` client hints before page scripts run, adds the
+`window.chrome` object, accepts third-party cookies, and loads OAuth popups in a
+real WebView window. If Google still refuses, the app detects the interstitial
+and offers TikTok's email/password form (or scan the QR code with the TikTok app
+on your phone).
 
 ## Remote control
 
 | Remote button | Action |
 |---|---|
-| D-pad / OK | Move focus and click inside TikTok (or move and click the pointer when it is on) |
-| Back | Close the menu or fullscreen video, go back a page, press twice on the first page to exit |
-| Menu | Open or close the control panel |
+| D-pad / OK | Move focus and click inside TikTok (pointer when it is on) |
+| Back | Close fullscreen/popup/menu, go back, press twice to exit |
+| Menu / Info | Open the native control panel |
 | Play / Pause | Play or pause the most visible video |
-| Volume | Handled by the system |
 
-## Control panel (Menu)
+## Control panel
 
-- TikTok home, Refresh, Back, Forward
-- Turn pointer on / off
-- Play / pause video
-- Sign in on TikTok (opens TikTok's login page)
-- Sign out and clear data (removes all TikTok cookies and site data after confirmation)
+TikTok home, Refresh, Back, Forward, pointer toggle, Play/pause, Sign in,
+Sign out and clear data, Close. Everything is keyboard-focusable with a visible
+focus ring, and the panel is a native overlay, not a web page.
 
 ## Security
 
 - Only TikTok and the sign-in providers it uses (Google, Apple, Facebook) load
-  inside the app. Other web links open in the device's browser. Host checks use
-  the parsed URI host, never substring matching.
-- TLS certificate errors are never bypassed.
-- Camera, microphone and location requests from web pages are denied.
-- Safe Browsing stays enabled.
+  inside the app; other links open in the device's browser.
+- Host checks use the parsed URI host, never substring matching.
+- TLS certificate errors abort the load.
+- Camera, microphone and location requests from pages are denied.
+- Safe Browsing stays enabled; file and content access are off.
 - No JavaScript bridge; no secrets in URLs or logs.
 
-## Technology
+## Build
 
-- Kotlin · Android TV / Google TV · WebView · Gradle
+CI builds a single armv7 release APK on every push to `main`:
+`.github/workflows/build.yml` → artifact `FixTok-7-tv-armv7`
+(`FixTok-7-tv-armv7.apk` + `SHA256SUMS.txt`).
+
+Locally:
+
+```bash
+./gradlew :app:assembleRelease :app:testReleaseUnitTest
+adb install -r app/build/outputs/apk/release/app-armeabi-v7a-release.apk
+```
 
 ## Architecture
 
 ```text
 FixTok
-  ├── MainActivity     — screen, remote keys, menu, error card, splash
-  ├── TikTokClients    — WebView client (navigation policy, errors) and chrome client (fullscreen video, permissions)
-  ├── VirtualPointer   — optional on-screen pointer driven by the D-pad
+  ├── MainActivity     — native screen, remote keys, menu, error card, splash
+  ├── TikTokClients    — WebView client (navigation policy, errors, SSL),
+  │                      chrome client (fullscreen, popups, permissions),
+  │                      WebViews factory (desktop settings + UA patches)
+  ├── VirtualPointer   — optional pointer driven by the D-pad
   ├── SiteData         — clears cookies, storage and cache on sign-out
-  └── Policy           — pure rules (domains, user agent, scale, session check), unit-tested
+  └── Policy           — pure rules (domains, user agent, scale, session), unit-tested
 ```
 
 ## Support

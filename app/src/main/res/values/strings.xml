@@ -40,4 +40,8 @@
     <string name="toast_no_video">No video on this page</string>
     <string name="toast_pointer_on">Pointer on. OK clicks.</string>
     <string name="toast_pointer_off">Pointer off. D-pad navigates the page.</string>
+    <string name="google_block_title">Google blocks WebView sign-in</string>
+    <string name="google_block_message">Google refuses to sign in from an embedded player ("this browser or app may not be secure"). Sign in with the TikTok email/password form instead, or scan the QR code with the TikTok app on your phone.</string>
+    <string name="action_email_login">Use email login</string>
+    <string name="error_webview_missing">This device has no Android System WebView, so TikTok cannot be shown. Install or update "Android System WebView" from the Play Store, then press Retry.</string>
 </resources>

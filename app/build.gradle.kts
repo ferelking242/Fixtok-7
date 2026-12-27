@@ -11,13 +11,27 @@ android {
         applicationId = "com.fixtok.tv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 7
+        versionName = "7.0"
+    }
+
+    // Android TV boxes that run this app are 32-bit ARM only, so only that
+    // ABI is packaged (and abiFilters must stay unset while splits are on).
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a")
+            isUniversalApk = false
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Debug key keeps sideloaded TV builds installable; there is no
+            // signing key in CI and no secret material in this app.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -41,6 +55,15 @@ android {
 
     buildFeatures {
         viewBinding = true
+        buildConfig = true
+    }
+
+    packaging {
+        resources.excludes += setOf(
+            "META-INF/AL2.0",
+            "META-INF/LGPL2.1",
+            "META-INF/*.kotlin_module",
+        )
     }
 }
 

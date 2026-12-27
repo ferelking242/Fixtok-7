@@ -1,18 +1,22 @@
-name: Build FixTok
+name: Build FixTok TV (armv7)
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: fixtok-tv-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build APK
+    name: armv7 APK
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
@@ -24,18 +28,43 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Gradle dependency + build cache keyed on the wrapper and build files.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          gradle-home-cache-cleanup: true
 
-      - name: Make Gradle executable
+      - name: Restore executable bit
         run: chmod +x ./gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
+      - name: Assemble armv7 release + unit tests
+        run: >
+          ./gradlew --stacktrace
+          :app:assembleRelease
+          :app:testReleaseUnitTest
 
-      - name: Upload FixTok APK
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk dist/FixTok-7-tv-armv7.apk
+          sha256sum dist/FixTok-7-tv-armv7.apk | tee dist/SHA256SUMS.txt
+          {
+            echo "### FixTok 7 · Android TV · armeabi-v7a"
+            echo ""
+            echo "| file | size |"
+            echo "|---|---|"
+            du -h dist/FixTok-7-tv-armv7.apk | awk -F'\t' '{print "| " $2 " | " $1 " |"}'
+            echo ""
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FixTok-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: FixTok-7-tv-armv7
+          path: dist/
           if-no-files-found: error
+          retention-days: 30

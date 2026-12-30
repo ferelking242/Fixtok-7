@@ -68,6 +68,57 @@ class PolicyTest {
     }
 
     @Test
+    fun feedPagesUseTheNativePlayer() {
+        assertTrue(Policy.isFeedPage("https://www.tiktok.com/"))
+        assertTrue(Policy.isFeedPage("https://www.tiktok.com/@someone/video/123"))
+        assertTrue(Policy.isFeedPage("https://www.tiktok.com/explore"))
+        assertFalse(Policy.isFeedPage("https://www.tiktok.com/login"))
+        assertFalse(Policy.isFeedPage("https://www.tiktok.com/login/phone-or-email/email"))
+        assertFalse(Policy.isFeedPage("https://www.tiktok.com/search?q=cats"))
+        assertFalse(Policy.isFeedPage("https://accounts.google.com/signin"))
+        assertFalse(Policy.isFeedPage("https://example.com/"))
+        assertFalse(Policy.isFeedPage("about:blank"))
+        assertFalse(Policy.isFeedPage(null))
+    }
+
+    @Test
+    fun signInWindowKeepsOnlyAuthAndLoginPages() {
+        assertTrue(Policy.staysInSignInWindow("https://accounts.google.com/o/oauth2/auth"))
+        assertTrue(Policy.staysInSignInWindow("https://www.tiktok.com/login"))
+        assertTrue(Policy.staysInSignInWindow("https://www.tiktok.com/login/phone-or-email/email"))
+        assertFalse(Policy.staysInSignInWindow("https://www.tiktok.com/"))
+        assertFalse(Policy.staysInSignInWindow("https://example.com/"))
+        assertFalse(Policy.staysInSignInWindow(null))
+    }
+
+    @Test
+    fun stageKeepsTheVerticalFeedRatio() {
+        // 1080p: 1080 * 9 / 16 = 607 px wide, centred.
+        assertEquals(607, Policy.stageWidthPx(1920, 1080))
+        assertEquals(405, Policy.stageWidthPx(1280, 720))
+        // Never wider than the screen.
+        assertEquals(600, Policy.stageWidthPx(600, 1080))
+        assertEquals(800, Policy.stageWidthPx(800, 0))
+    }
+
+    @Test
+    fun feedCssIsInjectedAndRemovable() {
+        assertTrue(Policy.feedOnlyJs(true).contains("fixtok-feed-css"))
+        assertTrue(Policy.feedOnlyJs(true).contains("bottom-nav"))
+        assertTrue(Policy.feedOnlyJs(false).contains("remove()"))
+    }
+
+    @Test
+    fun userAgentMatchesTheLayoutAsked() {
+        assertTrue(Policy.MOBILE_USER_AGENT.contains("Mobile Safari"))
+        assertFalse(Policy.MOBILE_USER_AGENT.contains("wv"))
+        assertFalse(Policy.DESKTOP_USER_AGENT.contains("wv"))
+        assertTrue(Policy.browserPatchJs(mobile = true).contains("Android"))
+        assertTrue(Policy.browserPatchJs(mobile = false).contains("Windows"))
+        assertTrue(Policy.browserPatchJs(mobile = true).contains("mobile: true"))
+    }
+
+    @Test
     fun sessionCookieDetection() {
         assertTrue(Policy.hasSessionCookie("foo=1; sessionid=abc123; bar=2"))
         assertTrue(Policy.hasSessionCookie("sid_tt=xyz"))

@@ -64,8 +64,9 @@ class VirtualPointer(
     }
 
     private fun apply() {
-        pointerView.translationX = x
-        pointerView.translationY = y
+        // The pointer sits in the root frame, the stage is centred inside it.
+        pointerView.translationX = bounds.left + x
+        pointerView.translationY = bounds.top + y
     }
 
     private fun usableWidth(): Float = bounds.width.toFloat().takeIf { it > 0 } ?: 1920f

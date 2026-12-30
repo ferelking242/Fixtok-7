@@ -91,6 +91,7 @@ class FixTokWebViewClient(private val host: FixTokHost) : WebViewClient() {
  */
 class FixTokPopupClient(
     private val host: FixTokHost,
+    private val keepInPopup: (String) -> Boolean = { Policy.isAuthHost(Uri.parse(it).host) },
     private val forwardToMain: (String) -> Unit,
 ) : WebViewClient() {
 
@@ -105,14 +106,14 @@ class FixTokPopupClient(
             host.onExternalLink(uri)
             return true
         }
-        if (Policy.isAuthHost(uri.host)) return false
+        if (keepInPopup(uri.toString())) return false
         forwardToMain(uri.toString())
         return true
     }
 
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
         val uri = url?.let { Uri.parse(it) } ?: return
-        if (Policy.isHttpScheme(uri.scheme) && !Policy.isAuthHost(uri.host)) {
+        if (Policy.isHttpScheme(uri.scheme) && !keepInPopup(uri.toString())) {
             view.stopLoading()
             forwardToMain(uri.toString())
         }
@@ -169,11 +170,11 @@ class FixTokChromeClient(private val host: FixTokHost) : WebChromeClient() {
     }
 }
 
-/** One place for the settings that make the WebView behave like a desktop browser. */
+/** One place for the settings that make the WebView behave like a real browser. */
 object WebViews {
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun create(context: Context): WebView {
+    fun create(context: Context, desktop: Boolean): WebView {
         val webView = WebView(context)
         webView.layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -207,7 +208,7 @@ object WebViews {
             loadWithOverviewMode = true
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            userAgentString = Policy.DESKTOP_USER_AGENT
+            userAgentString = if (desktop) Policy.DESKTOP_USER_AGENT else Policy.MOBILE_USER_AGENT
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 safeBrowsingEnabled = true
             }
@@ -218,7 +219,11 @@ object WebViews {
         cookies.setAcceptThirdPartyCookies(webView, true)
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(webView, Policy.BROWSER_PATCH_JS, setOf("*"))
+            WebViewCompat.addDocumentStartJavaScript(
+                webView,
+                Policy.browserPatchJs(mobile = !desktop),
+                setOf("*"),
+            )
         }
         return webView
     }

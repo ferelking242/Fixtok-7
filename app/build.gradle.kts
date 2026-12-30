@@ -8,11 +8,12 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.fixtok.tv"
+        // Distinct id so this build installs next to the original FixTok.
+        applicationId = "com.fixtok.tv7"
         minSdk = 21
         targetSdk = 34
-        versionCode = 7
-        versionName = "7.0"
+        versionCode = 8
+        versionName = "7.1"
     }
 
     // Android TV boxes that run this app are 32-bit ARM only, so only that

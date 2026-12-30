@@ -47,14 +47,14 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk dist/FixTok-7-tv-armv7.apk
-          sha256sum dist/FixTok-7-tv-armv7.apk | tee dist/SHA256SUMS.txt
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk dist/FixTok-tv-armv7.apk
+          sha256sum dist/FixTok-tv-armv7.apk | tee dist/SHA256SUMS.txt
           {
-            echo "### FixTok 7 · Android TV · armeabi-v7a"
+            echo "### FixTok · Android TV · armeabi-v7a"
             echo ""
             echo "| file | size |"
             echo "|---|---|"
-            du -h dist/FixTok-7-tv-armv7.apk | awk -F'\t' '{print "| " $2 " | " $1 " |"}'
+            du -h dist/FixTok-tv-armv7.apk | awk -F'\t' '{print "| " $2 " | " $1 " |"}'
             echo ""
             echo '```'
             cat dist/SHA256SUMS.txt
@@ -64,7 +64,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: FixTok-7-tv-armv7
+          name: FixTok-tv-armv7
           path: dist/
           if-no-files-found: error
           retention-days: 30
